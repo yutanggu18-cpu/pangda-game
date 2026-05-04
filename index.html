@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>熊猫休闲打怪游戏</title>
+  <style>
+    :root {
+      --ink: #5b3525;
+      --line: #b8875b;
+      --leaf: #82bb69;
+      --leaf-dark: #5d9651;
+      --cream: #fff9e9;
+      --paper: rgba(255, 252, 239, 0.94);
+      --peach: #f2a06c;
+      --rose: #ec6d73;
+      --sky: #9bdaf0;
+      --sun: #ffd56a;
+      --blue: #73b5df;
+      --mint: #95cf72;
+      --shadow: rgba(129, 82, 52, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 16% 32%, rgba(240, 128, 107, 0.16) 0 3px, transparent 4px),
+        radial-gradient(circle at 88% 58%, rgba(255, 204, 95, 0.28) 0 4px, transparent 5px),
+        linear-gradient(90deg, rgba(255, 235, 229, 0.88) 0 30px, rgba(255, 250, 232, 0.9) 30px 64px),
+        #fff4e3;
+      background-size: 160px 160px, 210px 210px, 130px 100%;
+    }
+
+    body::before,
+    body::after {
+      content: "✦";
+      position: fixed;
+      z-index: 0;
+      color: rgba(230, 160, 91, 0.5);
+      font-size: 34px;
+      pointer-events: none;
+    }
+
+    body::before {
+      right: 36px;
+      bottom: 90px;
+    }
+
+    body::after {
+      left: 38px;
+      top: 360px;
+      font-size: 22px;
+    }
+
+    .game-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 14px 12px 26px;
+    }
+
+    .game-shell::before {
+      content: "";
+      display: none;
+    }
+
+    .top-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 auto 9px;
+    }
+
+    .stat-card {
+      position: relative;
+      min-width: 0;
+      height: 64px;
+      overflow: visible;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 246, 225, 0.94));
+      border: 2px solid #c59770;
+      border-radius: 18px;
+      padding: 10px 48px 8px 74px;
+      box-shadow: inset 0 -4px 0 rgba(188, 128, 84, 0.13), 0 4px 0 var(--shadow);
+    }
+
+    .stat-card::before {
+      position: absolute;
+      left: -8px;
+      top: 50%;
+      width: 64px;
+      height: 54px;
+      border-radius: 20px;
+      transform: translateY(-50%);
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      font-size: 34px;
+      font-weight: 900;
+      box-shadow: none;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .stat-card::after {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.75);
+      font-size: 29px;
+    }
+
+    .stat-card:nth-child(1)::before {
+      content: "☁";
+      color: #d8f0ff;
+      -webkit-text-stroke: 2px #9cc9da;
+    }
+
+    .stat-card:nth-child(1)::after {
+      content: "♥";
+      color: #e95f67;
+    }
+
+    .stat-card:nth-child(2)::before {
+      content: "★";
+      color: #ffd96f;
+      -webkit-text-stroke: 2px #bb8759;
+    }
+
+    .stat-card:nth-child(2)::after {
+      content: "⚔";
+      color: #7f99ad;
+      font-size: 27px;
+    }
+
+    .stat-card:nth-child(3)::before {
+      content: "♨";
+      color: #d79b60;
+      -webkit-text-stroke: 1px #8f5d38;
+    }
+
+    .stat-card:nth-child(3)::after {
+      content: "☻";
+      color: #f4b536;
+      border: 2px solid #e1a038;
+      background: #ffd45d;
+    }
+
+    .stat-title {
+      font-size: 13px;
+      font-weight: 900;
+      opacity: 0.92;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+
+    .battle-wrap {
+      position: relative;
+      background: #f8edd5;
+      border: 3px solid var(--line);
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 7px 0 var(--shadow);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background:
+        radial-gradient(circle at 20% 78%, rgba(255, 255, 255, 0.7) 0 2px, transparent 3px),
+        linear-gradient(180deg, #a9dcef 0%, #d8f4f5 46%, #cce798 47%, #8fcf76 100%);
+    }
+
+    .overlay-text {
+      position: absolute;
+      left: 78px;
+      top: 14px;
+      padding: 8px 14px;
+      border: 2px solid #c18b61;
+      border-radius: 18px;
+      background: rgba(255, 250, 236, 0.95);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 3px 0 rgba(142, 91, 54, 0.18);
+    }
+
+    .pause-btn {
+      position: absolute;
+      left: 10px;
+      top: 13px;
+      z-index: 4;
+      padding: 8px 12px;
+      border: 2px solid #b87854;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f9a071, #d95d47);
+      font-size: 14px;
+    }
+
+    .pause-layer {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(95, 67, 45, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 2;
+      color: #ffffff;
+      font-size: 36px;
+      font-weight: bold;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+    }
+
+    .pause-layer.show {
+      display: flex;
+    }
+
+    .game-over {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(28, 40, 32, 0.65);
+      z-index: 3;
+    }
+
+    .game-over.show {
+      display: flex;
+    }
+
+    .game-over-card {
+      width: min(90%, 360px);
+      background: var(--cream);
+      border: 3px solid var(--line);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 14px 0 rgba(0, 0, 0, 0.14);
+    }
+
+    .game-over-card h2 {
+      margin-top: 0;
+      margin-bottom: 12px;
+      color: #cf4f3d;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      border: 2px solid rgba(102, 68, 42, 0.36);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 5px 0 rgba(139, 91, 57, 0.24);
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    button:active {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    .attack-btn {
+      background: linear-gradient(180deg, #f7b47d, #ee7a4e);
+    }
+
+    .skill-btn {
+      background: linear-gradient(180deg, #8fc5e6, #5b9ccd);
+    }
+
+    .summon-btn {
+      background: linear-gradient(180deg, #a8d978, #74b653);
+    }
+
+    .plain-btn {
+      background: linear-gradient(180deg, #d6b16f, #b8814f);
+      font-size: 14px;
+      padding: 8px 11px;
+      margin: 4px 0;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 11px;
+    }
+
+    .tab-btn {
+      min-width: 54px;
+      background: linear-gradient(180deg, #f8dc8a, #dba95b);
+      border: 2px solid #a8744b;
+      border-radius: 16px;
+      color: #6a3f2a;
+      font-size: 13px;
+      padding: 6px 10px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 3px 0 rgba(128, 83, 51, 0.22);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(180deg, #e48195, #b95a74);
+      color: #ffffff;
+    }
+
+    .panel-area {
+      margin-top: 12px;
+      background: rgba(245, 233, 199, 0.96);
+      border: 3px solid #8fb073;
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 240px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.58), 0 7px 0 rgba(118, 145, 92, 0.24);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .mini-card {
+      background: rgba(255, 250, 235, 0.95);
+      border: 2px dashed #c49a70;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .mini-card h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .mini-card p {
+      margin: 7px 0;
+      line-height: 1.5;
+    }
+
+    .log {
+      margin-top: 8px;
+      background: rgba(255, 244, 219, 0.9);
+      border: 1px dashed #c49a70;
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 60px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+    }
+
+    .small {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .progress-bar {
+      height: 14px;
+      background: #e7d7b5;
+      border: 1px solid #b7835e;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ffd56a, #ee7a4e);
+      width: 0%;
+    }
+
+    .reward-list {
+      padding-left: 18px;
+      margin: 8px 0 0;
+    }
+
+    .pet-slot-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+      margin: 8px 0;
+    }
+
+    .pet-slot {
+      min-height: 58px;
+      padding: 6px;
+      border: 2px dashed #c49a70;
+      border-radius: 10px;
+      background: rgba(255, 247, 226, 0.78);
+      font-size: 12px;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .pet-slot.filled {
+      border-style: solid;
+      color: #ffffff;
+      text-shadow: 0 1px 0 rgba(74, 45, 29, 0.28);
+    }
+
+    .pet-slot.active {
+      outline: 3px solid #ffd56a;
+    }
+
+    .pet-slot.in-battle {
+      box-shadow: 0 0 0 3px rgba(111, 180, 92, 0.5);
+    }
+
+    .battle-pet-slots {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      margin: 8px 0;
+    }
+
+    .pet-slot-icon {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+
+    @media (max-width: 640px) {
+      .game-shell {
+        padding: 10px;
+      }
+
+      .game-shell::before {
+        font-size: 18px;
+        margin-bottom: 8px;
+      }
+
+      .top-stats {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .stat-value {
+        font-size: 18px;
+      }
+
+      .overlay-text {
+        left: 12px;
+        top: 56px;
+        max-width: calc(100% - 24px);
+      }
+
+      .stat-card {
+        height: 58px;
+      }
+
+      .pet-slot-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="top-stats">
+      <div class="stat-card">
+        <div class="stat-title">血量 HP（左上角）</div>
+        <div class="stat-value" id="hpText">100 / 100</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">等级 / 攻击力</div>
+        <div class="stat-value" id="levelText">Lv 1 / ATK 10</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">金币（右上角）</div>
+        <div class="stat-value" id="goldText">0</div>
+      </div>
+    </div>
+
+    <div class="battle-wrap">
+      <button class="pause-btn" id="pauseBtn">暂停</button>
+      <canvas id="gameCanvas" width="960" height="420"></canvas>
+      <div class="overlay-text" id="enemyText">敌人：小史莱姆</div>
+      <div class="pause-layer" id="pauseLayer">已暂停</div>
+      <div class="game-over" id="gameOverLayer">
+        <div class="game-over-card">
+          <h2>Game Over</h2>
+          <p id="gameOverSummary">熊猫累坏啦，休息一下再出发！</p>
+          <button class="plain-btn" id="restartBtn">重新开始</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="attack-btn" id="attackBtn">攻击 🎋</button>
+      <button class="skill-btn" id="rollBtn">技能1：翻滚 🐼</button>
+      <button class="summon-btn" id="summonBtn">技能2：召唤 🌀</button>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="battle">战斗</button>
+      <button class="tab-btn" data-tab="home">家园</button>
+      <button class="tab-btn" data-tab="wheel">抽奖</button>
+      <button class="tab-btn" data-tab="guild">公会</button>
+      <button class="tab-btn" data-tab="pet">宠物</button>
+      <button class="tab-btn" data-tab="equip">装备</button>
+      <button class="tab-btn" data-tab="artifact">法宝</button>
+    </div>
+
+    <div class="panel-area">
+      <div class="panel active" id="panel-battle">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>玩法说明</h3>
+            <p>点击攻击按钮，熊猫会用竹子攻击敌人。敌人从右往左移动，碰到熊猫会造成伤害。</p>
+            <p>打败敌人可获得金币和经验，等级提升后攻击力变强。</p>
+          </div>
+          <div class="mini-card">
+            <h3>当前战斗状态</h3>
+            <p id="battleStateText">熊猫准备出发！</p>
+            <div class="small">技能1 冷却：<span id="rollCdText">0.0s</span></div>
+            <div class="small">技能2 冷却：<span id="summonCdText">0.0s</span></div>
+            <div class="log" id="battleLog">欢迎来到熊猫森林，点击按钮开始冒险吧。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-home">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>家园资源</h3>
+            <p>家园币：<strong id="homeCoinText">20</strong></p>
+            <p>金币：<strong id="homeGoldText">0</strong></p>
+            <p class="small">小建筑会立即完成，大建筑需要 2 分钟，可以用金币加速。</p>
+          </div>
+          <div class="mini-card">
+            <h3>建造</h3>
+            <div class="row">
+              <button class="plain-btn" id="buildSmallBtn">建造小竹屋（5家园币）</button>
+              <button class="plain-btn" id="buildBigBtn">建造大熊猫塔（15家园币）</button>
+            </div>
+            <div class="row">
+              <button class="plain-btn" id="speedUpBtn">花 50 金币加速 30 秒</button>
+            </div>
+            <p id="buildStatusText">当前没有建筑在施工。</p>
+            <div class="progress-bar">
+              <div class="progress-fill" id="buildProgress"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-wheel">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>幸运转盘</h3>
+            <p>银币：<strong id="silverText">12</strong></p>
+            <p>每次抽奖 1 银币，十连抽消耗 10 银币。</p>
+            <div class="row">
+              <button class="plain-btn" id="spinOnceBtn">抽 1 次</button>
+              <button class="plain-btn" id="spinTenBtn">抽 10 次</button>
+            </div>
+          </div>
+          <div class="mini-card">
+            <h3>转盘奖励</h3>
+            <ul class="reward-list">
+              <li>金币</li>
+              <li>宠物蛋</li>
+              <li>骨头</li>
+              <li>纸币</li>
+            </ul>
+            <div class="log" id="wheelLog">转一转，也许会拿到好多宠物蛋。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-guild">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>公会信息</h3>
+            <p id="guildText">还没有加入公会。</p>
+            <div class="row">
+              <button class="plain-btn" id="joinGuildBtn">加入熊猫公会</button>
+            </div>
+          </div>
+          <div class="mini-card">
+            <h3>每日奖励</h3>
+            <p>纸币：<strong id="paperText">4</strong></p>
+            <p class="small">每天免费领取一次，还可以用纸币额外领取，最多 4 次。</p>
+            <div class="row">
+              <button class="plain-btn" id="dailyFreeBtn">免费领取</button>
+              <button class="plain-btn" id="dailyExtraBtn">纸币额外领取</button>
+            </div>
+            <div class="log" id="guildLog">加入公会后，大家一起领奖励吧。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-pet">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>宠物中心</h3>
+            <p>宠物蛋：<strong id="eggText">20</strong></p>
+            <p>骨头：<strong id="boneText">10</strong></p>
+            <div class="row">
+              <button class="plain-btn" id="petDraw15Btn">用 15 个蛋抽宠物</button>
+              <button class="plain-btn" id="petDraw30Btn">用 30 个蛋抽高级宠物</button>
+            </div>
+            <div class="row">
+              <button class="plain-btn" id="videoEggBtn">观看视频得 5 蛋</button>
+            </div>
+          </div>
+          <div class="mini-card">
+            <h3>宠物位置（10个）</h3>
+            <p id="petInfoText">还没有宠物，快去试试抽取吧。</p>
+            <div class="row">
+              <button class="plain-btn" id="petUpgradeBtn">喂骨头升级</button>
+              <button class="plain-btn" id="petInteractBtn">互动 +1 经验</button>
+              <button class="plain-btn" id="petEquipBtn">装备宠物道具</button>
+            </div>
+            <div class="log" id="petLog">宠物会给熊猫带来攻击加成。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-equip">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>装备背包</h3>
+            <p id="equipListText">竹棒 Lv1、竹帽 Lv1</p>
+            <p class="small">把两个装备合成一个更强装备，会提升攻击力。</p>
+            <div class="row">
+              <button class="plain-btn" id="fuseEquipBtn">合成装备</button>
+            </div>
+          </div>
+          <div class="mini-card">
+            <h3>装备说明</h3>
+            <div class="log" id="equipLog">装备越强，熊猫的攻击力越高。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-artifact">
+        <div class="info-grid">
+          <div class="mini-card">
+            <h3>法宝收藏</h3>
+            <p id="artifactText">翡翠竹铃 Lv1</p>
+            <p class="small">使用金币升级法宝，每次升级都会大幅提升属性。</p>
+            <div class="row">
+              <button class="plain-btn" id="upgradeArtifactBtn">升级法宝（120 金币）</button>
+            </div>
+          </div>
+          <div class="mini-card">
+            <h3>法宝效果</h3>
+            <div class="log" id="artifactLog">法宝升级成功后，攻击力会跳着增长。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =============================
+    // 1. 获取页面元素
+    // =============================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const hpText = document.getElementById("hpText");
+    const levelText = document.getElementById("levelText");
+    const goldText = document.getElementById("goldText");
+    const enemyText = document.getElementById("enemyText");
+    const battleStateText = document.getElementById("battleStateText");
+    const battleLog = document.getElementById("battleLog");
+    const rollCdText = document.getElementById("rollCdText");
+    const summonCdText = document.getElementById("summonCdText");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const pauseLayer = document.getElementById("pauseLayer");
+    const gameOverLayer = document.getElementById("gameOverLayer");
+    const gameOverSummary = document.getElementById("gameOverSummary");
+
+    const homeCoinText = document.getElementById("homeCoinText");
+    const homeGoldText = document.getElementById("homeGoldText");
+    const buildStatusText = document.getElementById("buildStatusText");
+    const buildProgress = document.getElementById("buildProgress");
+
+    const silverText = document.getElementById("silverText");
+    const wheelLog = document.getElementById("wheelLog");
+
+    const guildText = document.getElementById("guildText");
+    const guildLog = document.getElementById("guildLog");
+    const paperText = document.getElementById("paperText");
+
+    const eggText = document.getElementById("eggText");
+    const boneText = document.getElementById("boneText");
+    const petInfoText = document.getElementById("petInfoText");
+    const petLog = document.getElementById("petLog");
+
+    const equipListText = document.getElementById("equipListText");
+    const equipLog = document.getElementById("equipLog");
+
+    const artifactText = document.getElementById("artifactText");
+    const artifactLog = document.getElementById("artifactLog");
+
+    // =============================
+    // 2. 游戏主数据
+    // =============================
+    const game = {
+      isGameOver: false,
+      isPaused: false,
+      lastTime: 0,
+      player: {
+        x: 260,
+        y: 280,
+        baseMaxHp: 100,
+        hp: 100,
+        attackAnim: 0,
+        rollAnim: 0,
+        summonAnim: 0
+      },
+      battle: {
+        level: 1,
+        exp: 0,
+        expNeed: 25,
+        gold: 120,
+        silver: 12,
+        homeCoin: 20,
+        paperMoney: 4,
+        petEggs: 20,
+        bones: 10,
+        kills: 0,
+        normalKillsSinceBoss: 0,
+        bossesDefeated: 0,
+        rollCooldown: 0,
+        summonCooldown: 0,
+        dailyClaimDay: "",
+        dailyExtraToday: 0,
+        guildJoined: false,
+        guildMembers: 0
+      },
+      enemy: null,
+      floatingTexts: [],
+      lightnings: [],
+      helpers: [],
+      chestEffects: [],
+      home: {
+        buildings: [],
+        currentBuild: null
+      },
+      petSlots: 10,
+      battlePetSlots: 3,
+      selectedPetIndex: 0,
+      selectedBattlePetSlot: 0,
+      activePetIndexes: [null, null, null],
+      pets: [],
+      equipment: [
+        { name: "竹棒", type: "武器", level: 1, bonus: 4 },
+        { name: "竹帽", type: "头盔", level: 1, bonus: 3 }
+      ],
+      artifact: {
+        name: "翡翠竹铃",
+        level: 1,
+        bonus: 6,
+        cost: 120
+      }
+    };
+
+    const enemyTemplates = [
+      { name: "小史莱姆", color: "#7fcf6c", hp: 45, speed: 42, damage: 6, rewardGold: 10, rewardExp: 12 },
+      { name: "跳跳萝卜怪", color: "#ffb36b", hp: 60, speed: 48, damage: 8, rewardGold: 10, rewardExp: 15 },
+      { name: "云朵精灵", color: "#9bceff", hp: 75, speed: 56, damage: 10, rewardGold: 10, rewardExp: 18 }
+    ];
+
+    const bossTemplate = {
+      name: "森林巨石Boss",
+      color: "#774936",
+      hp: 420,
+      speed: 25,
+      damage: 18,
+      rewardGold: 120,
+      rewardExp: 80
+    };
+
+    const treasureEquipment = [
+      { name: "青竹长枪", type: "武器", bonus: 18 },
+      { name: "勇气胸甲", type: "胸甲", bonus: 16 },
+      { name: "轻风靴", type: "鞋子", bonus: 12 },
+      { name: "守护头盔", type: "头盔", bonus: 14 },
+      { name: "星光护手", type: "护手", bonus: 15 },
+      { name: "花纹披风", type: "披风", bonus: 13 }
+    ];
+
+    const petRarities = ["普通", "优秀", "稀有", "史诗", "传说", "典藏", "神化"];
+    const petNames = ["团团", "圆圆", "竹叶", "糯米", "星星", "云宝"];
+    const petLooks = {
+      "普通": { color: "#d6d6d6", aura: "#f8f8f8", shape: "orb" },
+      "优秀": { color: "#68c676", aura: "#dff7d8", shape: "leaf" },
+      "稀有": { color: "#53a8ff", aura: "#e4f1ff", shape: "star" },
+      "史诗": { color: "#985dff", aura: "#f0e5ff", shape: "crystal" },
+      "传说": { color: "#ffb347", aura: "#fff1cf", shape: "crown" },
+      "典藏": { color: "#ff6f91", aura: "#ffe5ee", shape: "gem" },
+      "神化": { color: "#ffef66", aura: "#fffdd7", shape: "halo" }
+    };
+
+    // =============================
+    // 3. 工具函数
+    // =============================
+    function formatBigNumber(value) {
+      const units = [
+        { n: 1e12, s: "T" },
+        { n: 1e9, s: "B" },
+        { n: 1e6, s: "M" },
+        { n: 1e3, s: "K" }
+      ];
+
+      for (const unit of units) {
+        if (value >= unit.n) {
+          const result = value / unit.n;
+          return (result >= 100 ? result.toFixed(0) : result >= 10 ? result.toFixed(1) : result.toFixed(2))
+            .replace(/\.0+$/, "")
+            .replace(/(\.\d*[1-9])0+$/, "$1") + unit.s;
+        }
+      }
+      return Math.floor(value).toString();
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function randomItem(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function nowDayKey() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    // =============================
+    // 4. 计算属性
+    // =============================
+    function getEquipmentBonus() {
+      return game.equipment.reduce((sum, item) => sum + item.bonus, 0);
+    }
+
+    function getPetBonus() {
+      return getBattlePets().reduce((sum, pet) => sum + getSinglePetBonus(pet), 0);
+    }
+
+    function hasBattlePet() {
+      return getBattlePets().length > 0;
+    }
+
+    function getActivePet() {
+      return game.pets[game.selectedPetIndex] || null;
+    }
+
+    function getBattlePets() {
+      return game.activePetIndexes
+        .map((petIndex) => game.pets[petIndex])
+        .filter(Boolean);
+    }
+
+    function getSinglePetBonus(pet) {
+      if (!pet) return 0;
+      let bonus = pet.bonus + pet.level * 2;
+      if (pet.itemEquipped) bonus += 12;
+      return bonus;
+    }
+
+    function getPetIcon(pet) {
+      const icons = {
+        orb: "●",
+        leaf: "♧",
+        star: "★",
+        crystal: "◆",
+        crown: "♛",
+        gem: "⬟",
+        halo: "✦"
+      };
+      return icons[pet.shape] || "●";
+    }
+
+    function getAttackPower() {
+      const levelBonus = Math.floor(game.battle.level * 3.5);
+      return 10 + levelBonus + getEquipmentBonus() + getPetBonus() + game.artifact.bonus;
+    }
+
+    function getMaxHp() {
+      return game.player.baseMaxHp + Math.floor(game.battle.level * 6);
+    }
+
+    function updatePlayerHpMax() {
+      const maxHp = getMaxHp();
+      game.player.hp = clamp(game.player.hp, 0, maxHp);
+    }
+
+    // =============================
+    // 5. 日志与提示
+    // =============================
+    function addBattleLog(text) {
+      battleLog.textContent = text;
+    }
+
+    function addFloatingText(text, x, y, color) {
+      game.floatingTexts.push({ text, x, y, color, life: 1.2 });
+    }
+
+    function setGameOver() {
+      game.isGameOver = true;
+      gameOverSummary.textContent = "本次击败了 " + game.battle.kills + " 个敌人，收获了好多冒险经验。";
+      gameOverLayer.classList.add("show");
+    }
+
+    // =============================
+    // 6. 敌人、伤害、升级
+    // =============================
+    function spawnEnemy() {
+      const shouldSpawnBoss = game.battle.normalKillsSinceBoss >= 10;
+      const template = shouldSpawnBoss ? bossTemplate : randomItem(enemyTemplates);
+      const scale = 1 + game.battle.kills * 0.05;
+      const bossScale = 1 + game.battle.bossesDefeated * 0.25;
+
+      game.enemy = {
+        name: template.name,
+        color: template.color,
+        isBoss: shouldSpawnBoss,
+        radius: shouldSpawnBoss ? 52 : 30,
+        maxHp: Math.floor(template.hp * (shouldSpawnBoss ? bossScale : scale)),
+        hp: Math.floor(template.hp * (shouldSpawnBoss ? bossScale : scale)),
+        x: canvas.width + 40,
+        y: shouldSpawnBoss ? 278 : 295,
+        speed: shouldSpawnBoss ? template.speed + game.battle.bossesDefeated * 2 : template.speed + game.battle.kills * 1.5,
+        damage: Math.floor(template.damage * (shouldSpawnBoss ? bossScale : 1 + game.battle.kills * 0.03)),
+        rewardGold: template.rewardGold,
+        rewardExp: Math.floor(template.rewardExp * (shouldSpawnBoss ? bossScale : 1 + game.battle.kills * 0.04)),
+        hitFlash: 0
+      };
+      enemyText.textContent = shouldSpawnBoss ? "强大Boss：" + game.enemy.name : "敌人：" + game.enemy.name;
+      battleStateText.textContent = shouldSpawnBoss ? "强大的 Boss 出现了，打败它可以获得宝箱！" : "新的敌人出现了，快保护熊猫！";
+    }
+
+    function damageEnemy(amount, sourceText) {
+      if (!game.enemy || game.isGameOver) return;
+
+      game.enemy.hp -= amount;
+      game.enemy.hitFlash = 0.18;
+      addFloatingText("-" + Math.floor(amount), game.enemy.x, game.enemy.y - 50, "#ff3c5a");
+      addBattleLog(sourceText + "造成了 " + Math.floor(amount) + " 点伤害。");
+
+      if (game.enemy.hp <= 0) {
+        killEnemy();
+      }
+    }
+
+    function killEnemy() {
+      const wasBoss = game.enemy.isBoss;
+      const defeatedName = game.enemy.name;
+      const rewardGold = wasBoss ? game.enemy.rewardGold : 10;
+
+      game.battle.gold += rewardGold;
+      game.battle.kills += 1;
+      game.battle.exp += game.enemy.rewardExp;
+      game.battle.homeCoin += 1;
+      if (wasBoss) {
+        game.battle.bossesDefeated += 1;
+        game.battle.normalKillsSinceBoss = 0;
+        game.battle.silver += 3;
+        game.battle.petEggs += 3;
+        game.battle.bones += 5;
+      } else {
+        game.battle.normalKillsSinceBoss += 1;
+        if (Math.random() < 0.35) game.battle.silver += 1;
+        if (Math.random() < 0.25) game.battle.petEggs += 1;
+        if (Math.random() < 0.2) game.battle.bones += 1;
+      }
+
+      addFloatingText("+" + rewardGold + " 金币", game.enemy.x, game.enemy.y - 20, "#f2b617");
+      addBattleLog("击败了 " + defeatedName + "，金币 +" + rewardGold + "！");
+
+      while (game.battle.exp >= game.battle.expNeed) {
+        game.battle.exp -= game.battle.expNeed;
+        game.battle.level += 1;
+        game.battle.expNeed = Math.floor(game.battle.expNeed * 1.35);
+        game.player.hp = getMaxHp();
+        addBattleLog("熊猫升级啦！现在是 Lv " + formatBigNumber(game.battle.level) + "。");
+      }
+
+      if (wasBoss) {
+        openBossChest();
+      }
+
+      spawnEnemy();
+      refreshUi();
+    }
+
+    function openBossChest() {
+      const count = 2 + Math.floor(Math.random() * 2);
+      const foundItems = [];
+
+      for (let i = 0; i < count; i++) {
+        const baseItem = randomItem(treasureEquipment);
+        const level = 2 + game.battle.bossesDefeated;
+        const item = {
+          name: baseItem.name,
+          type: baseItem.type,
+          level,
+          bonus: baseItem.bonus + level * 4
+        };
+        game.equipment.push(item);
+        foundItems.push(item.type + "【" + item.name + "】Lv" + item.level);
+      }
+
+      game.chestEffects.push({ x: 610, y: 292, life: 2.2 });
+      equipLog.textContent = "Boss 宝箱打开了，获得：" + foundItems.join("、") + "。";
+      addBattleLog("Boss 掉落了宝箱！里面有 " + foundItems.join("、") + "。");
+    }
+
+    function damagePlayer(amount) {
+      if (game.isGameOver) return;
+      game.player.hp = clamp(game.player.hp - amount, 0, getMaxHp());
+      addFloatingText("-" + Math.floor(amount), game.player.x, game.player.y - 65, "#9b2eff");
+      if (game.player.hp <= 0) {
+        setGameOver();
+      }
+    }
+
+    // =============================
+    // 7. 攻击与技能
+    // =============================
+    function basicAttack() {
+      if (game.isGameOver || game.isPaused) return;
+      const damage = getAttackPower();
+      game.player.attackAnim = 0.18;
+      damageEnemy(damage, "竹子攻击");
+    }
+
+    function rollSkill() {
+      if (game.isGameOver || game.isPaused) return;
+      if (game.battle.rollCooldown > 0) {
+        addBattleLog("翻滚还在冷却中，请稍等。");
+        return;
+      }
+
+      game.battle.rollCooldown = 3;
+      game.player.rollAnim = 0.4;
+      game.player.x += 45;
+
+      for (let i = 0; i < 5; i++) {
+        game.lightnings.push({
+          x: game.player.x + 90 + i * 18,
+          y: 150 + Math.random() * 120,
+          life: 0.35
+        });
+      }
+
+      damageEnemy(getAttackPower() * 2.2, "翻滚 + 紫色闪电");
+
+      setTimeout(() => {
+        game.player.x = 260;
+      }, 180);
+    }
+
+    function summonSkill() {
+      if (game.isGameOver || game.isPaused) return;
+      if (game.battle.summonCooldown > 0) {
+        addBattleLog("召唤小熊猫还在冷却中，请稍等。");
+        return;
+      }
+
+      game.battle.summonCooldown = 6;
+      game.player.summonAnim = 0.4;
+      addBattleLog("小熊猫们登场啦，会自动帮忙攻击几秒钟！");
+
+      for (let i = 0; i < 2; i++) {
+        game.helpers.push({
+          x: 180 + i * 50,
+          y: 320 + i * 12,
+          life: 6,
+          attackTimer: 0.8 + i * 0.3
+        });
+      }
+    }
+
+    // =============================
+    // 8. 家园系统
+    // =============================
+    function startBuild(type) {
+      if (game.home.currentBuild) {
+        buildStatusText.textContent = "已经有建筑在施工，请先完成当前建筑。";
+        return;
+      }
+
+      if (type === "small") {
+        if (game.battle.homeCoin < 5) {
+          buildStatusText.textContent = "家园币不够，先去战斗收集吧。";
+          return;
+        }
+
+        game.battle.homeCoin -= 5;
+        game.home.buildings.push("小竹屋");
+        buildStatusText.textContent = "小竹屋立即建成！家园更热闹啦。";
+        addBattleLog("家园建好了小竹屋。");
+      } else {
+        if (game.battle.homeCoin < 15) {
+          buildStatusText.textContent = "家园币不够，建造大熊猫塔需要 15 家园币。";
+          return;
+        }
+
+        game.battle.homeCoin -= 15;
+        game.home.currentBuild = {
+          name: "大熊猫塔",
+          startTime: Date.now(),
+          duration: 120000
+        };
+        buildStatusText.textContent = "大熊猫塔开始施工，预计 2 分钟完成。";
+      }
+
+      refreshUi();
+    }
+
+    function updateBuildStatus() {
+      if (!game.home.currentBuild) {
+        buildProgress.style.width = "0%";
+        return;
+      }
+
+      const build = game.home.currentBuild;
+      const elapsed = Date.now() - build.startTime;
+      const progress = clamp(elapsed / build.duration, 0, 1);
+
+      buildProgress.style.width = (progress * 100).toFixed(1) + "%";
+
+      if (progress >= 1) {
+        game.home.buildings.push(build.name);
+        game.home.currentBuild = null;
+        buildStatusText.textContent = "大熊猫塔建造完成，家园币产出感觉变多了！";
+        game.battle.homeCoin += 10;
+        refreshUi();
+      } else {
+        const leftSec = Math.ceil((build.duration - elapsed) / 1000);
+        buildStatusText.textContent = build.name + " 施工中，还需 " + leftSec + " 秒。";
+      }
+    }
+
+    function speedUpBuild() {
+      const build = game.home.currentBuild;
+      if (!build) {
+        buildStatusText.textContent = "当前没有可以加速的建筑。";
+        return;
+      }
+      if (game.battle.gold < 50) {
+        buildStatusText.textContent = "金币不够，50 金币才能加速 30 秒。";
+        return;
+      }
+
+      game.battle.gold -= 50;
+      build.duration = Math.max(5000, build.duration - 30000);
+      buildStatusText.textContent = "加速成功！施工时间缩短了 30 秒。";
+      refreshUi();
+    }
+
+    // =============================
+    // 9. 转盘系统
+    // =============================
+    function spinWheel(times) {
+      if (game.battle.silver < times) {
+        wheelLog.textContent = "银币不够啦，先去打怪或者建家园吧。";
+        return;
+      }
+
+      game.battle.silver -= times;
+      const logs = [];
+
+      for (let i = 0; i < times; i++) {
+        const roll = Math.random();
+        if (roll < 0.45) {
+          const gold = 30 + Math.floor(Math.random() * 40);
+          game.battle.gold += gold;
+          logs.push("金币 +" + gold);
+        } else if (roll < 0.7) {
+          const eggs = 2 + Math.floor(Math.random() * 3);
+          game.battle.petEggs += eggs;
+          logs.push("宠物蛋 +" + eggs);
+        } else if (roll < 0.9) {
+          const bones = 2 + Math.floor(Math.random() * 3);
+          game.battle.bones += bones;
+          logs.push("骨头 +" + bones);
+        } else {
+          game.battle.paperMoney += 1;
+          logs.push("纸币 +1");
+        }
+      }
+
+      wheelLog.textContent = "转盘结果：" + logs.join("、");
+      refreshUi();
+    }
+
+    // =============================
+    // 10. 公会系统
+    // =============================
+    function joinGuild() {
+      if (game.battle.guildJoined) {
+        guildLog.textContent = "你已经在熊猫公会里啦。";
+        return;
+      }
+      game.battle.guildJoined = true;
+      game.battle.guildMembers = 10 + Math.floor(Math.random() * 91);
+      guildLog.textContent = "加入成功！现在公会一共有 " + game.battle.guildMembers + " 位成员。";
+      refreshUi();
+    }
+
+    function claimGuildReward(extra) {
+      if (!game.battle.guildJoined) {
+        guildLog.textContent = "先加入公会，才能领取奖励。";
+        return;
+      }
+
+      const today = nowDayKey();
+      if (!extra) {
+        if (game.battle.dailyClaimDay === today) {
+          guildLog.textContent = "今天的免费奖励已经领过啦。";
+          return;
+        }
+        game.battle.dailyClaimDay = today;
+        game.battle.dailyExtraToday = 0;
+        game.battle.gold += 80;
+        guildLog.textContent = "领取了今日免费奖励，金币 +80。";
+      } else {
+        if (game.battle.dailyClaimDay !== today) {
+          guildLog.textContent = "请先领取今天的免费奖励，再用纸币额外领取。";
+          return;
+        }
+        if (game.battle.dailyExtraToday >= 4) {
+          guildLog.textContent = "今天额外奖励已经领满 4 次啦。";
+          return;
+        }
+        if (game.battle.paperMoney <= 0) {
+          guildLog.textContent = "纸币不够了，可以去抽奖获取。";
+          return;
+        }
+        game.battle.paperMoney -= 1;
+        game.battle.dailyExtraToday += 1;
+        game.battle.gold += 60;
+        guildLog.textContent = "额外奖励领取成功，金币 +60。今天已额外领取 " + game.battle.dailyExtraToday + " 次。";
+      }
+
+      refreshUi();
+    }
+
+    // =============================
+    // 11. 宠物系统
+    // =============================
+    function drawPet(cost, better) {
+      if (game.pets.length >= game.petSlots) {
+        petLog.textContent = "10 个宠物位置已经满啦，可以先培养已有宠物。";
+        return;
+      }
+      if (game.battle.petEggs < cost) {
+        petLog.textContent = "宠物蛋不够，再去收集一些吧。";
+        return;
+      }
+
+      game.battle.petEggs -= cost;
+      const rarityPool = better
+        ? ["稀有", "史诗", "传说", "典藏", "神化"]
+        : ["普通", "优秀", "稀有", "史诗", "传说"];
+      const rarity = randomItem(rarityPool);
+      const look = petLooks[rarity];
+
+      const pet = {
+        name: randomItem(petNames),
+        rarity,
+        level: better ? 3 : 1,
+        exp: 0,
+        bonus: better ? 20 : 8,
+        shape: look.shape,
+        color: look.color,
+        aura: look.aura,
+        attackTimer: 0.8 + game.pets.length * 0.1,
+        canEquipItem: petRarities.indexOf(rarity) >= petRarities.indexOf("传说"),
+        itemEquipped: false
+      };
+
+      game.pets.push(pet);
+      game.selectedPetIndex = game.pets.length - 1;
+      const emptyBattleSlot = game.activePetIndexes.indexOf(null);
+      if (emptyBattleSlot !== -1) {
+        game.activePetIndexes[emptyBattleSlot] = game.selectedPetIndex;
+        game.selectedBattlePetSlot = emptyBattleSlot;
+      }
+      petLog.textContent = "第 " + game.pets.length + " 个背包位置放入了 " + pet.rarity + " 宠物【" + pet.name + "】！";
+      refreshUi();
+    }
+
+    function replaceBattlePet(petIndex) {
+      const pet = game.pets[petIndex];
+      if (!pet) return;
+
+      const existingSlot = game.activePetIndexes.indexOf(petIndex);
+      if (existingSlot !== -1) {
+        game.selectedBattlePetSlot = existingSlot;
+        game.selectedPetIndex = petIndex;
+        petLog.textContent = "已选择熊猫身边第 " + (existingSlot + 1) + " 个位置的【" + pet.name + "】。";
+        refreshUi();
+        return;
+      }
+
+      const emptySlot = game.activePetIndexes.indexOf(null);
+      const targetSlot = emptySlot !== -1 ? emptySlot : game.selectedBattlePetSlot;
+      game.activePetIndexes[targetSlot] = petIndex;
+      game.selectedBattlePetSlot = targetSlot;
+      game.selectedPetIndex = petIndex;
+      petLog.textContent = "第 " + (targetSlot + 1) + " 个出战位置换成了【" + pet.name + "】。";
+      refreshUi();
+    }
+
+    function petUpgrade() {
+      const pet = getActivePet();
+      if (!pet) {
+        petLog.textContent = "还没有宠物，先去抽一个吧。";
+        return;
+      }
+      if (game.battle.bones < 3) {
+        petLog.textContent = "骨头不够，升级宠物需要 3 根骨头。";
+        return;
+      }
+      game.battle.bones -= 3;
+      pet.level += 1;
+      pet.bonus += 4;
+      petLog.textContent = "第 " + (game.selectedPetIndex + 1) + " 位的 " + pet.name + " 升级成功。";
+      refreshUi();
+    }
+
+    function petInteract() {
+      const pet = getActivePet();
+      if (!pet) {
+        petLog.textContent = "还没有宠物，先去抽一个吧。";
+        return;
+      }
+      pet.exp += 1;
+      if (pet.exp >= 3) {
+        pet.exp = 0;
+        pet.level += 1;
+        pet.bonus += 2;
+        petLog.textContent = "和第 " + (game.selectedPetIndex + 1) + " 位的 " + pet.name + " 玩得很开心，宠物升了 1 级。";
+      } else {
+        petLog.textContent = "你摸了摸第 " + (game.selectedPetIndex + 1) + " 位的 " + pet.name + "，它开心地摇了摇尾巴。";
+      }
+      refreshUi();
+    }
+
+    function petEquipItem() {
+      const pet = getActivePet();
+      if (!pet) {
+        petLog.textContent = "还没有宠物，先去抽一个吧。";
+        return;
+      }
+      if (!pet.canEquipItem) {
+        petLog.textContent = "当前宠物品质还不够高，高级宠物才能装备道具。";
+        return;
+      }
+      if (pet.itemEquipped) {
+        petLog.textContent = "宠物已经装备过道具啦。";
+        return;
+      }
+      pet.itemEquipped = true;
+      petLog.textContent = "第 " + (game.selectedPetIndex + 1) + " 位的 " + pet.name + " 装备了闪亮铃铛。";
+      refreshUi();
+    }
+
+    // =============================
+    // 12. 装备与法宝
+    // =============================
+    function fuseEquipment() {
+      if (game.equipment.length < 2) {
+        equipLog.textContent = "至少要有两个装备才能合成。";
+        return;
+      }
+
+      const a = game.equipment.shift();
+      const b = game.equipment.shift();
+      const newLevel = Math.max(a.level, b.level) + 1;
+      const newEquip = {
+        name: "强化装备",
+        type: a.type === b.type ? a.type : "套装",
+        level: newLevel,
+        bonus: a.bonus + b.bonus + 5
+      };
+
+      game.equipment.push(newEquip);
+      equipLog.textContent = a.name + " 和 " + b.name + " 合成成功，获得了 " + newEquip.name + " Lv" + newLevel + "。";
+      refreshUi();
+    }
+
+    function upgradeArtifact() {
+      if (game.battle.gold < game.artifact.cost) {
+        artifactLog.textContent = "金币不够，暂时不能升级法宝。";
+        return;
+      }
+
+      game.battle.gold -= game.artifact.cost;
+      game.artifact.level += 1;
+      game.artifact.bonus *= 2;
+      game.artifact.cost = Math.floor(game.artifact.cost * 1.7);
+      artifactLog.textContent = "法宝升级成功！属性像 " + formatBigNumber(game.artifact.bonus / 2) + " → " + formatBigNumber(game.artifact.bonus) + " 一样大跳提升。";
+      refreshUi();
+    }
+
+    // =============================
+    // 13. 绘制函数
+    // =============================
+    function drawBackground() {
+      // Soft clouds.
+      drawCloud(235, 78, 0.95);
+      drawCloud(605, 48, 0.8);
+      drawCloud(825, 75, 1.05);
+
+      // Layered hills.
+      ctx.fillStyle = "#d7ec9a";
+      ctx.beginPath();
+      ctx.ellipse(330, 290, 360, 94, 0, 0, Math.PI * 2);
+      ctx.ellipse(690, 288, 330, 88, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#a9d982";
+      ctx.beginPath();
+      ctx.ellipse(500, 355, 540, 120, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const trees = [
+        { x: 75, y: 214, type: "pine", color: "#8fbd68", scale: 1.05 },
+        { x: 190, y: 212, type: "pine", color: "#74ad82", scale: 1 },
+        { x: 335, y: 224, type: "round", color: "#c5d987", scale: 1.15 },
+        { x: 455, y: 214, type: "pine", color: "#a7c75e", scale: 0.9 },
+        { x: 580, y: 220, type: "oval", color: "#c7d87c", scale: 1.12 },
+        { x: 705, y: 232, type: "bushy", color: "#99c66d", scale: 1 },
+        { x: 815, y: 206, type: "oval", color: "#9bc37f", scale: 1.12 },
+        { x: 910, y: 224, type: "round", color: "#a9da7a", scale: 1.05 }
+      ];
+
+      trees.forEach(drawCuteTree);
+
+      // Foreground flowers and sparkles.
+      for (let i = 0; i < 16; i++) {
+        const x = 50 + i * 58;
+        const y = 345 + Math.sin(i * 1.7) * 18;
+        drawFlower(x, y, i % 3 === 0 ? "#f58f9d" : i % 3 === 1 ? "#fff2a8" : "#ffffff");
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      for (let i = 0; i < 36; i++) {
+        const x = 34 + i * 27;
+        const y = 306 + Math.sin(i * 2.1) * 44;
+        ctx.beginPath();
+        ctx.arc(x, y, i % 4 === 0 ? 2 : 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCloud(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.strokeStyle = "rgba(133, 178, 194, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-32, 8, 18, 0, Math.PI * 2);
+      ctx.arc(-10, -6, 24, 0, Math.PI * 2);
+      ctx.arc(18, 0, 19, 0, Math.PI * 2);
+      ctx.arc(42, 9, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCuteTree(tree) {
+      ctx.save();
+      ctx.translate(tree.x, tree.y);
+      ctx.scale(tree.scale, tree.scale);
+
+      ctx.fillStyle = "#9a6548";
+      ctx.fillRect(-11, 44, 22, 58);
+
+      ctx.fillStyle = tree.color;
+      ctx.strokeStyle = "rgba(91, 112, 65, 0.24)";
+      ctx.lineWidth = 3;
+
+      if (tree.type === "pine") {
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, -54 + i * 32);
+          ctx.lineTo(-45 + i * 5, 42 + i * 10);
+          ctx.lineTo(45 - i * 5, 42 + i * 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else if (tree.type === "oval") {
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 37, 62, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (tree.type === "bushy") {
+        [-28, 0, 28, -10, 18].forEach((offset, index) => {
+          ctx.beginPath();
+          ctx.arc(offset, index < 3 ? 0 : -25, index < 3 ? 29 : 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      } else {
+        ctx.beginPath();
+        ctx.arc(-22, 8, 34, 0, Math.PI * 2);
+        ctx.arc(14, -8, 38, 0, Math.PI * 2);
+        ctx.arc(35, 18, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#70442f";
+      ctx.beginPath();
+      ctx.arc(-9, 14, 3, 0, Math.PI * 2);
+      ctx.arc(9, 14, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#70442f";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 19, 8, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+      ctx.fillStyle = "#f2a3a1";
+      ctx.beginPath();
+      ctx.arc(-18, 18, 4, 0, Math.PI * 2);
+      ctx.arc(18, 18, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFlower(x, y, color) {
+      ctx.fillStyle = "#6db76c";
+      ctx.fillRect(x - 1, y, 2, 16);
+      ctx.fillStyle = color;
+      for (let i = 0; i < 5; i++) {
+        const angle = i * Math.PI * 2 / 5;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(angle) * 5, y + Math.sin(angle) * 5, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#f4c64f";
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPanda(x, y, scale, helper) {
+      // 身体
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const bounce = helper ? Math.sin(Date.now() / 150) * 2 : 0;
+      ctx.translate(0, bounce);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1f1f1f";
+      ctx.beginPath();
+      ctx.arc(-18, -26, 12, 0, Math.PI * 2);
+      ctx.arc(18, -26, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, -26, 25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1f1f1f";
+      ctx.beginPath();
+      ctx.ellipse(-10, -30, 8, 10, 0.5, 0, Math.PI * 2);
+      ctx.ellipse(10, -30, 8, 10, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-8, -28, 3, 0, Math.PI * 2);
+      ctx.arc(8, -28, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1f1f1f";
+      ctx.beginPath();
+      ctx.arc(0, -17, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 腿
+      ctx.fillStyle = "#1f1f1f";
+      ctx.beginPath();
+      ctx.ellipse(-16, 28, 10, 15, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(16, 28, 10, 15, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 竹子武器
+      if (!helper) {
+        ctx.save();
+        ctx.rotate(game.player.attackAnim > 0 ? -0.8 : 0.15);
+        ctx.fillStyle = "#4cbe57";
+        ctx.fillRect(20, -8, 50, 8);
+        ctx.fillStyle = "#3a8f40";
+        ctx.fillRect(34, -10, 4, 12);
+        ctx.fillRect(50, -10, 4, 12);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawEnemy() {
+      if (!game.enemy) return;
+      ctx.save();
+      ctx.translate(game.enemy.x, game.enemy.y);
+      const radius = game.enemy.radius || 30;
+
+      if (game.enemy.isBoss) {
+        ctx.shadowColor = "#ffcf59";
+        ctx.shadowBlur = 18;
+      }
+
+      ctx.fillStyle = game.enemy.hitFlash > 0 ? "#ffffff" : game.enemy.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#2a2a2a";
+      ctx.beginPath();
+      ctx.arc(-radius * 0.32, -radius * 0.12, radius * 0.13, 0, Math.PI * 2);
+      ctx.arc(radius * 0.32, -radius * 0.12, radius * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#2a2a2a";
+      ctx.fillRect(-radius * 0.2, radius * 0.22, radius * 0.4, 5);
+
+      if (game.enemy.isBoss) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffcf59";
+        ctx.beginPath();
+        ctx.moveTo(-32, -44);
+        ctx.lineTo(-18, -72);
+        ctx.lineTo(-4, -48);
+        ctx.lineTo(12, -74);
+        ctx.lineTo(28, -43);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#5a2d21";
+        ctx.fillRect(-44, -8, 12, 28);
+        ctx.fillRect(32, -8, 12, 28);
+      }
+
+      // 敌人血条
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(-radius - 6, -radius - 20, (radius + 6) * 2, 12);
+      ctx.fillStyle = game.enemy.isBoss ? "#9d1f2f" : "#f06060";
+      ctx.fillRect(-radius - 6, -radius - 20, (radius + 6) * 2 * (game.enemy.hp / game.enemy.maxHp), 12);
+      ctx.restore();
+    }
+
+    function drawChestEffects() {
+      game.chestEffects.forEach((chest) => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, chest.life);
+        ctx.translate(chest.x, chest.y);
+        ctx.fillStyle = "#b86b2f";
+        ctx.fillRect(-28, -18, 56, 34);
+        ctx.fillStyle = "#ffd65a";
+        ctx.fillRect(-30, -24, 60, 14);
+        ctx.fillRect(-5, -24, 10, 40);
+        ctx.strokeStyle = "#6f3d1d";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-28, -18, 56, 34);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 18px Trebuchet MS";
+        ctx.fillText("装备宝箱", -38, -36);
+        ctx.restore();
+      });
+    }
+
+    function drawBattlePet() {
+      if (!hasBattlePet()) return;
+
+      const positions = [
+        { x: -70, y: 16 },
+        { x: 70, y: 16 },
+        { x: 0, y: -82 }
+      ];
+
+      game.activePetIndexes.forEach((petIndex, slotIndex) => {
+        const pet = game.pets[petIndex];
+        if (!pet) return;
+        const position = positions[slotIndex];
+        const petX = game.player.x + position.x;
+        const petY = game.player.y + position.y + Math.sin(Date.now() / 220 + slotIndex) * 4;
+        const petScale = 0.82;
+        drawSingleBattlePet(pet, petX, petY, petScale);
+      });
+    }
+
+    function drawSingleBattlePet(pet, petX, petY, petScale) {
+      const glow = pet.rarity === "神化" ? 18 : 10;
+      ctx.save();
+      ctx.shadowColor = pet.aura;
+      ctx.shadowBlur = glow;
+      ctx.translate(petX, petY);
+      ctx.scale(petScale, petScale);
+
+      ctx.fillStyle = pet.aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = pet.color;
+
+      if (pet.shape === "orb") {
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pet.shape === "leaf") {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 10, 16, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pet.shape === "star") {
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const angle = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+          const x = Math.cos(angle) * 14;
+          const y = Math.sin(angle) * 14;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+          const innerAngle = angle + Math.PI / 5;
+          ctx.lineTo(Math.cos(innerAngle) * 6, Math.sin(innerAngle) * 6);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (pet.shape === "crystal") {
+        ctx.beginPath();
+        ctx.moveTo(0, -16);
+        ctx.lineTo(12, -2);
+        ctx.lineTo(7, 16);
+        ctx.lineTo(-7, 16);
+        ctx.lineTo(-12, -2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pet.shape === "crown") {
+        ctx.beginPath();
+        ctx.moveTo(-14, 10);
+        ctx.lineTo(-10, -8);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(10, -8);
+        ctx.lineTo(14, 10);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pet.shape === "gem") {
+        ctx.beginPath();
+        ctx.moveTo(0, -16);
+        ctx.lineTo(14, -4);
+        ctx.lineTo(10, 14);
+        ctx.lineTo(-10, 14);
+        ctx.lineTo(-14, -4);
+        ctx.closePath();
+        ctx.fill();
+      } else if (pet.shape === "halo") {
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = pet.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillRect(-2, -18, 4, 36);
+        ctx.fillRect(-18, -2, 36, 4);
+      }
+
+      ctx.fillStyle = "#1f1f1f";
+      ctx.beginPath();
+      ctx.arc(-4, -2, 2, 0, Math.PI * 2);
+      ctx.arc(4, -2, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLightnings() {
+      game.lightnings.forEach((bolt) => {
+        ctx.save();
+        ctx.strokeStyle = "rgba(166, 77, 255," + (bolt.life * 2.4) + ")";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(bolt.x, 70);
+        ctx.lineTo(bolt.x - 16, bolt.y - 40);
+        ctx.lineTo(bolt.x + 12, bolt.y - 10);
+        ctx.lineTo(bolt.x - 10, bolt.y + 30);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function drawHelpers() {
+      game.helpers.forEach((helper) => {
+        drawPanda(helper.x, helper.y, 0.55, true);
+      });
+    }
+
+    function drawFloatingTexts() {
+      game.floatingTexts.forEach((item) => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, item.life);
+        ctx.fillStyle = item.color;
+        ctx.font = "bold 20px Trebuchet MS";
+        ctx.fillText(item.text, item.x, item.y);
+        ctx.restore();
+      });
+    }
+
+    function drawHudInfo() {
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.fillRect(18, 372, 330, 30);
+      ctx.fillStyle = "#304030";
+      ctx.font = "bold 16px Trebuchet MS";
+      ctx.fillText("击败数: " + game.battle.kills + "    Boss进度: " + game.battle.normalKillsSinceBoss + "/10", 30, 393);
+    }
+
+    // =============================
+    // 14. 更新逻辑
+    // =============================
+    function update(delta) {
+      if (game.isGameOver || game.isPaused) return;
+
+      game.player.attackAnim = Math.max(0, game.player.attackAnim - delta);
+      game.player.rollAnim = Math.max(0, game.player.rollAnim - delta);
+      game.player.summonAnim = Math.max(0, game.player.summonAnim - delta);
+
+      game.battle.rollCooldown = Math.max(0, game.battle.rollCooldown - delta);
+      game.battle.summonCooldown = Math.max(0, game.battle.summonCooldown - delta);
+
+      rollCdText.textContent = game.battle.rollCooldown.toFixed(1) + "s";
+      summonCdText.textContent = game.battle.summonCooldown.toFixed(1) + "s";
+
+      if (game.enemy) {
+        game.enemy.x -= game.enemy.speed * delta;
+        game.enemy.hitFlash = Math.max(0, game.enemy.hitFlash - delta);
+
+        if (game.enemy.x < game.player.x + 60) {
+          damagePlayer(game.enemy.damage);
+          game.enemy.x = canvas.width + 60;
+          addBattleLog(game.enemy.name + " 撞到了熊猫，熊猫受到了伤害。");
+        }
+      }
+
+      game.lightnings = game.lightnings.filter((bolt) => {
+        bolt.life -= delta;
+        return bolt.life > 0;
+      });
+
+      game.helpers = game.helpers.filter((helper) => {
+        helper.life -= delta;
+        helper.attackTimer -= delta;
+        if (helper.attackTimer <= 0) {
+          helper.attackTimer = 0.9;
+          damageEnemy(getAttackPower() * 0.6, "小熊猫帮手");
+        }
+        return helper.life > 0;
+      });
+
+      getBattlePets().forEach((pet) => {
+        pet.attackTimer -= delta;
+        if (pet.attackTimer <= 0) {
+          pet.attackTimer = Math.max(0.35, 1.3 - pet.level * 0.06);
+          damageEnemy(getSinglePetBonus(pet) * 0.65 + 6, pet.rarity + "宠物" + pet.name);
+        }
+      });
+
+      game.floatingTexts = game.floatingTexts.filter((item) => {
+        item.life -= delta;
+        item.y -= 25 * delta;
+        return item.life > 0;
+      });
+
+      game.chestEffects = game.chestEffects.filter((chest) => {
+        chest.life -= delta;
+        chest.y -= 10 * delta;
+        return chest.life > 0;
+      });
+
+      updateBuildStatus();
+      updatePlayerHpMax();
+      refreshUi();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      drawHelpers();
+      drawBattlePet();
+      drawPanda(game.player.x, game.player.y, 1, false);
+      drawEnemy();
+      drawLightnings();
+      drawChestEffects();
+      drawFloatingTexts();
+      drawHudInfo();
+    }
+
+    function gameLoop(timestamp) {
+      if (!game.lastTime) game.lastTime = timestamp;
+      const delta = Math.min(0.033, (timestamp - game.lastTime) / 1000);
+      game.lastTime = timestamp;
+
+      update(delta);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =============================
+    // 15. 界面刷新
+    // =============================
+    function refreshUi() {
+      hpText.textContent = Math.floor(game.player.hp) + " / " + getMaxHp();
+      levelText.textContent = "Lv " + formatBigNumber(game.battle.level) + " / ATK " + formatBigNumber(getAttackPower());
+      goldText.textContent = formatBigNumber(game.battle.gold);
+      homeCoinText.textContent = game.battle.homeCoin;
+      homeGoldText.textContent = formatBigNumber(game.battle.gold);
+      silverText.textContent = game.battle.silver;
+      paperText.textContent = game.battle.paperMoney;
+      eggText.textContent = game.battle.petEggs;
+      boneText.textContent = game.battle.bones;
+
+      guildText.textContent = game.battle.guildJoined
+        ? "已加入熊猫公会，当前人数 " + game.battle.guildMembers + "。"
+        : "还没有加入公会。";
+
+      const battleSlots = [];
+      for (let i = 0; i < game.battlePetSlots; i++) {
+        const petIndex = game.activePetIndexes[i];
+        const pet = game.pets[petIndex];
+        const activeClass = i === game.selectedBattlePetSlot ? " active" : "";
+        if (pet) {
+          battleSlots.push(
+            '<span class="pet-slot filled' + activeClass + '" data-battle-slot="' + i + '" style="background:' + pet.color + '">' +
+              '<span class="pet-slot-icon">' + getPetIcon(pet) + '</span>出战' + (i + 1) + "<br>" + pet.name +
+            "</span>"
+          );
+        } else {
+          battleSlots.push('<span class="pet-slot' + activeClass + '" data-battle-slot="' + i + '"><span class="pet-slot-icon">＋</span>出战' + (i + 1) + "<br>空位</span>");
+        }
+      }
+
+      const petSlots = [];
+      for (let i = 0; i < game.petSlots; i++) {
+        const pet = game.pets[i];
+        if (pet) {
+          const selectedClass = i === game.selectedPetIndex ? " active" : "";
+          const battleClass = game.activePetIndexes.includes(i) ? " in-battle" : "";
+          petSlots.push(
+            '<span class="pet-slot filled' + selectedClass + battleClass + '" data-pet-index="' + i + '" style="background:' + pet.color + '">' +
+              '<span class="pet-slot-icon">' + getPetIcon(pet) + '</span>' +
+              (i + 1) + ". " + pet.rarity + "<br>" + pet.name + " Lv" + pet.level +
+            "</span>"
+          );
+        } else {
+          petSlots.push('<span class="pet-slot"><span class="pet-slot-icon">＋</span>' + (i + 1) + ". 空位</span>");
+        }
+      }
+      petInfoText.innerHTML = '<span>熊猫身边 3 个出战位，背包最多 10 只。点击背包宠物替换黄色出战位，总攻击 +' + getPetBonus() +
+        '。</span><span class="battle-pet-slots">' + battleSlots.join("") +
+        '</span><span class="pet-slot-grid">' +
+        petSlots.join("") + "</span>";
+
+      equipListText.textContent = game.equipment
+        .map((item) => item.type + "【" + item.name + "】Lv" + item.level)
+        .join("、");
+
+      artifactText.textContent = game.artifact.name + " Lv" + game.artifact.level +
+        "（攻击 +" + formatBigNumber(game.artifact.bonus) + "）";
+    }
+
+    // =============================
+    // 16. 重新开始
+    // =============================
+    function restartGame() {
+      game.isGameOver = false;
+      game.isPaused = false;
+      game.player.hp = getMaxHp();
+      game.battle.kills = 0;
+      game.battle.normalKillsSinceBoss = 0;
+      game.battle.bossesDefeated = 0;
+      game.battle.rollCooldown = 0;
+      game.battle.summonCooldown = 0;
+      game.helpers = [];
+      game.lightnings = [];
+      game.floatingTexts = [];
+      game.chestEffects = [];
+      gameOverLayer.classList.remove("show");
+      pauseLayer.classList.remove("show");
+      pauseBtn.textContent = "暂停";
+      addBattleLog("熊猫恢复精神啦，新的冒险开始！");
+      spawnEnemy();
+      refreshUi();
+    }
+
+    function togglePause() {
+      if (game.isGameOver) return;
+      game.isPaused = !game.isPaused;
+      pauseLayer.classList.toggle("show", game.isPaused);
+      pauseBtn.textContent = game.isPaused ? "继续" : "暂停";
+      battleStateText.textContent = game.isPaused ? "游戏暂停中，点继续就能重新出发。" : "熊猫继续冒险中。";
+    }
+
+    // =============================
+    // 17. 事件绑定
+    // =============================
+    document.getElementById("attackBtn").addEventListener("click", basicAttack);
+    document.getElementById("rollBtn").addEventListener("click", rollSkill);
+    document.getElementById("summonBtn").addEventListener("click", summonSkill);
+    pauseBtn.addEventListener("click", togglePause);
+    pauseLayer.addEventListener("click", togglePause);
+    document.getElementById("restartBtn").addEventListener("click", restartGame);
+
+    document.getElementById("buildSmallBtn").addEventListener("click", () => startBuild("small"));
+    document.getElementById("buildBigBtn").addEventListener("click", () => startBuild("big"));
+    document.getElementById("speedUpBtn").addEventListener("click", speedUpBuild);
+
+    document.getElementById("spinOnceBtn").addEventListener("click", () => spinWheel(1));
+    document.getElementById("spinTenBtn").addEventListener("click", () => spinWheel(10));
+
+    document.getElementById("joinGuildBtn").addEventListener("click", joinGuild);
+    document.getElementById("dailyFreeBtn").addEventListener("click", () => claimGuildReward(false));
+    document.getElementById("dailyExtraBtn").addEventListener("click", () => claimGuildReward(true));
+
+    document.getElementById("petDraw15Btn").addEventListener("click", () => drawPet(15, false));
+    document.getElementById("petDraw30Btn").addEventListener("click", () => drawPet(30, true));
+    document.getElementById("videoEggBtn").addEventListener("click", () => {
+      game.battle.petEggs += 5;
+      petLog.textContent = "假装看完一段可爱的短视频，宠物蛋 +5。";
+      refreshUi();
+    });
+    document.getElementById("petUpgradeBtn").addEventListener("click", petUpgrade);
+    document.getElementById("petInteractBtn").addEventListener("click", petInteract);
+    document.getElementById("petEquipBtn").addEventListener("click", petEquipItem);
+    petInfoText.addEventListener("click", (event) => {
+      const battleSlot = event.target.closest("[data-battle-slot]");
+      if (battleSlot) {
+        game.selectedBattlePetSlot = Number(battleSlot.dataset.battleSlot);
+        const petIndex = game.activePetIndexes[game.selectedBattlePetSlot];
+        if (petIndex !== null) game.selectedPetIndex = petIndex;
+        petLog.textContent = "已选择第 " + (game.selectedBattlePetSlot + 1) + " 个出战位置。";
+        refreshUi();
+        return;
+      }
+
+      const slot = event.target.closest("[data-pet-index]");
+      if (!slot) return;
+      replaceBattlePet(Number(slot.dataset.petIndex));
+    });
+
+    document.getElementById("fuseEquipBtn").addEventListener("click", fuseEquipment);
+    document.getElementById("upgradeArtifactBtn").addEventListener("click", upgradeArtifact);
+
+    // 让 Canvas 也支持点按攻击，方便触屏玩家操作。
+    canvas.addEventListener("pointerdown", basicAttack);
+
+    document.querySelectorAll(".tab-btn").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((panel) => panel.classList.remove("active"));
+        button.classList.add("active");
+        document.getElementById("panel-" + button.dataset.tab).classList.add("active");
+      });
+    });
+
+    // =============================
+    // 18. 初始化启动
+    // =============================
+    updatePlayerHpMax();
+    spawnEnemy();
+    refreshUi();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
